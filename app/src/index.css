@@ -46,3 +46,64 @@ body {
     #e8dcc4 28px 30px
   );
 }
+
+/* 起動の演出。背中の金色の光が小さな粒から広がる */
+.splash-halo {
+  background: radial-gradient(circle, rgb(232 196 106 / 55%) 0%, rgb(232 213 163 / 45%) 30%, transparent 62%);
+  animation: splash-halo 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes splash-halo {
+  from {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ばあちゃんがポンと出てくる */
+.splash-pop {
+  animation: splash-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes splash-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 正面で止まったときのキラン。回りながら大きくなって消える */
+.kiran {
+  filter: drop-shadow(0 0 6px rgb(255 236 170 / 95%));
+  animation: kiran 700ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes kiran {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.25) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(120deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-halo,
+  .splash-pop {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import type { RecognizedFood } from '../data/types'
 import { MAX_PHOTOS, recognizePhotos } from '../lib/photo'
+import { WaitingDance } from './WaitingDance'
 
 type Status =
   | { kind: 'idle' }
@@ -103,6 +104,14 @@ export function PhotoReader({ onRecognized, mode = 'input' }: Props) {
         />
       </label>
       {mode === 'add' && <p className="mt-1.5 text-center text-xs text-sumi">{copy.lead}</p>}
+
+      {/* 写真を読んでいる間（数秒〜十数秒）は、ばあちゃんが踊って待つ */}
+      {reading && (
+        <div role="status" className="mt-3 flex flex-col items-center rounded-2xl bg-white/70 px-4 pt-2 pb-3">
+          <WaitingDance className="h-44" />
+          <p className="text-sm font-bold">こづゆばあちゃんが写真を見てっぞ…</p>
+        </div>
+      )}
 
       {previews.length > 0 && (
         <div className="mt-3 flex justify-center gap-2">

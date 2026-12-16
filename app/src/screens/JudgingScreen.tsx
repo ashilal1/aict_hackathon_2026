@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { BekoProgress } from '../components/parts'
-import { GRANNY_FRONT, loadSpinVideo } from '../lib/granny'
+import { GRANNY_FRONT, loadVideo, pickWaitingDance } from '../lib/granny'
 
 // 動画がこの時間でそろわなければ、回さずに正面の画像のまま進める
 const LOAD_WAIT_MS = 2500
-// 横と縦に 1 周ずつ回って正面で止まり、少し間を置いて結果へ進む
+// 踊り終わって正面で止まり、少し間を置いて結果へ進む
 const HOLD_MS = 700
-// 動画の長さが読めなかったときの回転の時間
-const SPIN_MS = 3000
+// 動画の長さが読めなかったときの踊りの時間
+const DANCE_MS = 3400
 // 再生が止まってしまっても、この時間を過ぎたら先へ進める
 const STALL_MS = 1500
 
@@ -21,7 +21,9 @@ type Props = {
 export function JudgingScreen({ line, labels, onDone }: Props) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [spinning, setSpinning] = useState(false)
+  // 待っている間の踊り 3 本から、この判定で踊るものを 1 本えらぶ
+  const [dance] = useState(pickWaitingDance)
+  const [dancing, setDancing] = useState(false)
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
@@ -29,32 +31,32 @@ export function JudgingScreen({ line, labels, onDone }: Props) {
     let raf = 0
     const element = videoRef.current
 
-    // 動画を回せたら回し、回せなければ正面の画像のまま HOLD_MS だけ待つ
+    // 踊れたら踊り、踊れなければ正面の画像のまま HOLD_MS だけ待つ
     const run = async (src: string | null) => {
       if (stopped) return
       let video = src ? element : null
-      let spinMs = 0
+      let danceMs = 0
       if (video && src) {
         video.src = src
         try {
-          // 省電力モードなどで自動再生できない端末では、回さずに進める
+          // 省電力モードなどで自動再生できない端末では、踊らずに進める
           await video.play()
           if (stopped) return
-          spinMs = Number.isFinite(video.duration) ? video.duration * 1000 : SPIN_MS
-          setSpinning(true)
+          danceMs = Number.isFinite(video.duration) ? video.duration * 1000 : DANCE_MS
+          setDancing(true)
         } catch {
           video = null
         }
       }
       if (stopped) return
-      const total = spinMs + HOLD_MS
+      const total = danceMs + HOLD_MS
       const start = performance.now()
       let holdStart: number | null = null
       const tick = (now: number) => {
-        if (holdStart === null && (!video || video.ended || now - start > spinMs + STALL_MS)) holdStart = now
-        const spun = video ? Math.min(video.currentTime * 1000, spinMs) : 0
+        if (holdStart === null && (!video || video.ended || now - start > danceMs + STALL_MS)) holdStart = now
+        const danced = video ? Math.min(video.currentTime * 1000, danceMs) : 0
         const held = holdStart === null ? 0 : now - holdStart
-        setProgress(Math.min((spun + held) / total, 1))
+        setProgress(Math.min((danced + held) / total, 1))
         if (held < HOLD_MS) {
           raf = requestAnimationFrame(tick)
         } else {
@@ -68,7 +70,7 @@ export function JudgingScreen({ line, labels, onDone }: Props) {
       void run(null)
     } else {
       const giveUp = new Promise<null>((resolve) => setTimeout(() => resolve(null), LOAD_WAIT_MS))
-      void Promise.race([loadSpinVideo(), giveUp]).then(run)
+      void Promise.race([loadVideo(dance), giveUp]).then(run)
     }
 
     return () => {
@@ -76,7 +78,7 @@ export function JudgingScreen({ line, labels, onDone }: Props) {
       cancelAnimationFrame(raf)
       element?.pause()
     }
-  }, [reduceMotion, onDone])
+  }, [reduceMotion, onDone, dance])
 
   return (
     <div className="relative flex flex-1 flex-col items-center px-4 pt-4 pb-8 md:justify-center">
@@ -92,11 +94,11 @@ export function JudgingScreen({ line, labels, onDone }: Props) {
         />
       </svg>
       <div className="relative w-full max-w-md md:max-w-lg">
-        {/* 全身が収まるように、正方形の画像をそのまま見せる。回っている間は同じ場所に動画を重ねる */}
+        {/* 全身が収まるように、正方形の画像をそのまま見せる。踊っている間は同じ場所に動画を重ねる */}
         <img
           src={GRANNY_FRONT}
           alt="こづゆばあちゃんが材料を見ている"
-          className={`mx-auto aspect-square max-h-[52dvh] w-full object-contain ${spinning ? 'invisible' : ''}`}
+          className={`mx-auto aspect-square max-h-[52dvh] w-full object-contain ${dancing ? 'invisible' : ''}`}
         />
         {/* 動画の背景は白。multiply で重ねると白が消えて、後ろの生成りと山が見える */}
         <video
@@ -105,7 +107,7 @@ export function JudgingScreen({ line, labels, onDone }: Props) {
           playsInline
           preload="auto"
           aria-hidden
-          className={`absolute inset-0 h-full w-full object-contain mix-blend-multiply ${spinning ? '' : 'opacity-0'}`}
+          className={`absolute inset-0 h-full w-full object-contain mix-blend-multiply ${dancing ? '' : 'opacity-0'}`}
         />
         <div className="absolute top-[30%] left-0 rounded-2xl bg-white px-4 py-2 text-lg font-bold shadow-md md:-left-8 md:text-xl">
           {line}

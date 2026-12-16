@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import kozuyu from './data/kozuyu.json'
 import type { KozuyuData, RecognizedFood } from './data/types'
 import { buildResult } from './lib/buildResult'
-import { loadSpinVideo } from './lib/granny'
+import { loadDanceVideo, loadWaitingDances } from './lib/granny'
+import { SplashScreen } from './screens/SplashScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
 import { CookingStyleScreen } from './screens/CookingStyleScreen'
 import { InputScreen } from './screens/InputScreen'
@@ -18,6 +19,7 @@ import type { CookingStyleId } from './lib/cookingStyle'
 const data = kozuyu as KozuyuData
 
 type Screen =
+  | 'splash'
   | 'onboarding'
   | 'style'
   | 'input'
@@ -29,7 +31,7 @@ type Screen =
   | 'evaluation'
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('onboarding')
+  const [screen, setScreen] = useState<Screen>('splash')
   const [style, setStyle] = useState<CookingStyleId | null>(null)
   const [checked, setChecked] = useState<Set<string>>(() => new Set())
   // 写真で見つかった食材のすべてと、そのうち pantry に無いもので使うと選んだ名前
@@ -39,8 +41,8 @@ export default function App() {
   const effort = effortById(effortFor(style, checked))
 
   useEffect(() => {
-    // 判定シーンをすぐ始められるように、入力画面のうちに読み込んでおく
-    void loadSpinVideo()
+    // 起動の踊りを先に読み込み、そのあと待っている間の踊りを説明を読んでいるうちに読み込んでおく
+    void loadDanceVideo().then(loadWaitingDances)
   }, [])
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -68,6 +70,7 @@ export default function App() {
   const remove = (ids: string[]) => setChecked((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
 
   const showRecommendation = useCallback(() => setScreen('recommendation'), [])
+  const showOnboarding = useCallback(() => setScreen('onboarding'), [])
   const restart = () => setScreen('style')
 
   return (
@@ -79,6 +82,7 @@ export default function App() {
           代用でここまで。残りは、会津で。
         </p>
       </header>
+      {screen === 'splash' && <SplashScreen onDone={showOnboarding} />}
       {screen === 'onboarding' && <OnboardingScreen data={data} onDone={() => setScreen('style')} />}
       {screen === 'style' && (
         <CookingStyleScreen

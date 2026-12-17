@@ -10,10 +10,20 @@ import dance from '../../../images/kozuyu-onbachan/dance.mp4'
 import danceA from '../../../images/kozuyu-onbachan/dance-a.mp4'
 import danceB from '../../../images/kozuyu-onbachan/dance-b.mp4'
 import danceC from '../../../images/kozuyu-onbachan/dance-c.mp4'
+// 完成のお祝い：ばんざいして盆踊りのように回り、正面で止まる（dance.mp4 と同じく front.webp と位置がそろう）
+import danceCelebrate from '../../../images/kozuyu-onbachan/dance-celebrate.mp4'
+// 判定の結果への反応。上半身だけを切り出した 320px 四方（丸い窓に出す）
+import reactNod from '../../../images/kozuyu-onbachan/react-nod.mp4'
+import reactThumbs from '../../../images/kozuyu-onbachan/react-thumbs.mp4'
+import reactShake from '../../../images/kozuyu-onbachan/react-shake.mp4'
 
 export const GRANNY_FRONT = front
 export const GRANNY_DANCE = dance
 export const GRANNY_WAITING_DANCES = [danceA, danceB, danceC]
+export const GRANNY_CELEBRATE = danceCelebrate
+// 本物 → 胸を張ってうなずく、代用OK → 親指を立てる、代わりがきかねえ → 首を振る
+export const GRANNY_REACTIONS = { real: reactNod, ok: reactThumbs, irreplaceable: reactShake } as const
+export type ReactionVerdict = keyof typeof GRANNY_REACTIONS
 
 const loads = new Map<string, Promise<string | null>>()
 
@@ -39,6 +49,9 @@ export function loadVideo(url: string) {
 
 export const loadDanceVideo = () => loadVideo(GRANNY_DANCE)
 export const loadWaitingDances = () => Promise.all(GRANNY_WAITING_DANCES.map(loadVideo))
+// 判定の結果と完成の画面で使う動画。判定を待っている間に読み込んでおく
+export const loadLaterVideos = () =>
+  Promise.all([...Object.values(GRANNY_REACTIONS), GRANNY_CELEBRATE].map(loadVideo))
 
 let lastWaiting = -1
 

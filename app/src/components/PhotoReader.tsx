@@ -58,37 +58,40 @@ export function PhotoReader({ onRecognized, mode = 'input' }: Props) {
 
   return (
     <div>
+      {/* 点線の枠はやめ、朱の薄い面のタイルにする。押すとカメラ（PC はファイル選択）が開く */}
       <label
-        className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-kincha bg-[#fffdf7] text-left ${
-          mode === 'input' ? 'min-h-16 px-3.5 py-2.5' : 'min-h-11 justify-center rounded-xl px-3 py-2'
-        } ${reading ? 'pointer-events-none opacity-50' : 'active:bg-stone-100'}`}
+        className={`flex w-full cursor-pointer items-center text-left transition-[transform,opacity] duration-200 ease-standard ${
+          mode === 'input'
+            ? 'gap-4 rounded-[32px] bg-primary-container p-4 text-on-primary-container md:p-5'
+            : 'min-h-12 justify-center gap-2 rounded-2xl bg-secondary-container px-4 text-on-secondary-container'
+        } ${reading ? 'pointer-events-none opacity-50' : 'active:scale-[0.98]'} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary`}
       >
-        {mode === 'input' && (
-          <span
-            aria-hidden
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ai"
+        <span
+          aria-hidden
+          className={`flex shrink-0 items-center justify-center ${
+            mode === 'input' ? 'h-14 w-14 rounded-[20px] bg-primary' : 'h-6 w-6'
+          }`}
+        >
+          <svg
+            width={mode === 'input' ? 26 : 20}
+            height={mode === 'input' ? 26 : 20}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={mode === 'input' ? '#fff' : 'currentColor'}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#fff"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-              <circle cx="12" cy="13" r="3.5" />
-            </svg>
-          </span>
-        )}
+            <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
+        </span>
         <span className="flex flex-col gap-0.5">
-          <span className={`font-bold ${mode === 'input' ? 'text-[15px]' : 'text-sm'}`}>
+          <span className={`font-bold ${mode === 'input' ? 'text-[17px]' : 'text-[15px]'}`}>
             {reading ? 'こづゆばあちゃんが写真を見てっぞ…' : copy.button}
           </span>
           {mode === 'input' && (
-            <span className="text-xs text-sumi">
+            <span className="text-[13px] leading-relaxed opacity-80">
               {copy.lead}（{MAX_PHOTOS} 枚まで）
             </span>
           )}
@@ -103,20 +106,25 @@ export function PhotoReader({ onRecognized, mode = 'input' }: Props) {
           disabled={reading}
         />
       </label>
-      {mode === 'add' && <p className="mt-1.5 text-center text-xs text-sumi">{copy.lead}</p>}
+      {mode === 'add' && <p className="mt-1.5 text-center text-xs text-on-surface-variant">{copy.lead}</p>}
 
       {/* 写真を読んでいる間（数秒〜十数秒）は、ばあちゃんが踊って待つ */}
       {reading && (
-        <div role="status" className="mt-3 flex flex-col items-center rounded-2xl bg-white/70 px-4 pt-2 pb-3">
-          <WaitingDance className="h-44" />
-          <p className="text-sm font-bold">こづゆばあちゃんが写真を見てっぞ…</p>
+        <div
+          role="status"
+          className="enter mt-3 flex flex-col items-center rounded-[32px] bg-tertiary-container/60 px-4 pt-2 pb-4"
+        >
+          <WaitingDance className="h-48" />
+          <p className="text-[15px] font-bold text-on-tertiary-container">
+            こづゆばあちゃんが写真を見てっぞ…
+          </p>
         </div>
       )}
 
       {previews.length > 0 && (
         <div className="mt-3 flex justify-center gap-2">
           {previews.map((url) => (
-            <img key={url} src={url} alt="" className="h-16 w-16 rounded-lg object-cover shadow-sm" />
+            <img key={url} src={url} alt="" className="h-16 w-16 rounded-2xl object-cover shadow-sm" />
           ))}
         </div>
       )}
@@ -134,7 +142,7 @@ export function PhotoReader({ onRecognized, mode = 'input' }: Props) {
         </p>
       )}
       {status.kind === 'error' && (
-        <p className="mt-3 text-sm leading-relaxed text-shu" role="alert">
+        <p className="mt-3 text-sm leading-relaxed text-primary" role="alert">
           {status.message}
         </p>
       )}

@@ -1,4 +1,6 @@
+import { Chip } from './parts'
 import type { PantryItem, RecognizedFood } from '../data/types'
+import { ingredientPicture } from '../lib/ingredients'
 
 type Props = {
   foods: RecognizedFood[]
@@ -17,53 +19,31 @@ export function FoundFoods({ foods, pantry, checked, extras, onToggle, onToggleE
     .map((item) => ({ name: item.label, pantryId: item.id }))
   const rows = [...foods, ...fromPicker]
 
-  if (rows.length === 0) {
-    return (
-      <p className="mb-3 text-sm leading-relaxed text-sumi">
-        まだねえな。写真を撮るか、「＋ 材料を足すべ」から選んでけさい
-      </p>
-    )
-  }
+  if (rows.length === 0) return null
 
   return (
-    <div className="mb-3">
-      <p className="mb-2 text-sm leading-relaxed text-sumi">今日使うもんを、押して選んでけさい</p>
-      <ul className="grid grid-cols-2 gap-2">
-        {rows.map((food) => {
-          const { name, pantryId } = food
-          const label = pantryId ? pantry.find((item) => item.id === pantryId)?.label : undefined
-          const on = pantryId ? checked.has(pantryId) : extras.has(name)
-          return (
-            <li key={name}>
-              <button
-                type="button"
-                aria-pressed={on}
-                onClick={() => (pantryId ? onToggle(pantryId) : onToggleExtra(name))}
-                className={`flex min-h-12 w-full items-center gap-2 rounded-[10px] border-[1.5px] px-2.5 py-1.5 text-left ${
-                  on ? 'border-kincha bg-[#fffdf7]' : 'border-line bg-white'
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-[1.5px] text-xs ${
-                    on ? 'border-ai bg-ai text-white' : 'border-line'
-                  }`}
-                >
-                  {on && '✓'}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm leading-tight font-bold break-words">{name}</span>
-                  <span className="block text-[11px] leading-tight text-sumi">
-                    {pantryId
-                      ? `こづゆの材料${label && label !== name ? `（${label}）` : ''}`
-                      : '自分で足すもの'}
-                  </span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+    <ul className="flex flex-wrap gap-2">
+      {rows.map(({ name, pantryId }) => {
+        const label = pantryId ? pantry.find((item) => item.id === pantryId)?.label : undefined
+        const on = pantryId ? checked.has(pantryId) : extras.has(name)
+        return (
+          <li key={name}>
+            <Chip
+              on={on}
+              picture={ingredientPicture(pantryId)}
+              onClick={() => (pantryId ? onToggle(pantryId) : onToggleExtra(name))}
+            >
+              {name}
+              {/* こづゆの材料と名前が違うときは、どの材料として使うかを小さく添える。材料に無いものは「自分で足す」 */}
+              {pantryId ? (
+                label && label !== name && <span className="text-xs font-medium opacity-70">（{label}）</span>
+              ) : (
+                <span className="text-xs font-medium opacity-70">自分で足す</span>
+              )}
+            </Chip>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

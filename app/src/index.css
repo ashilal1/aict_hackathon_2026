@@ -1,9 +1,34 @@
 @import 'tailwindcss';
 @import '@fontsource/zen-maru-gothic/500.css';
 @import '@fontsource/zen-maru-gothic/700.css';
+/* 見出しは明朝（会津塗や老舗の品のよさ）、本文は丸ゴシック（ばあちゃんのやさしさ）。docs/ui-design.md */
+@import '@fontsource/shippori-mincho-b1/700.css';
 
 @theme {
-  --color-kinari: #f5efe3;
+  /* 色の役割（Material 3 の考え方）。決まった組み合わせだけで使う。docs/ui-design.md の「2. 色」 */
+  --color-primary: #a8321f;
+  --color-primary-container: #f6dcd2;
+  --color-on-primary-container: #4a1208;
+  --color-secondary: #24305a;
+  --color-secondary-container: #dfe3f1;
+  --color-on-secondary-container: #121a38;
+  --color-tertiary: #9a6b1e;
+  --color-tertiary-container: #f3e4c2;
+  --color-on-tertiary-container: #3a2706;
+  --color-surface: #f6f1e7;
+  --color-surface-low: #fbf8f2;
+  --color-surface-mid: #efe8da;
+  --color-surface-high: #e7ddc9;
+  --color-on-surface: #1e2235;
+  --color-on-surface-variant: #5c5a55;
+  --color-outline: #cfc5b1;
+  --font-mincho: 'Shippori Mincho B1', 'Hiragino Mincho ProN', serif;
+  /* 動きのカーブ（Material 3）。押す・選ぶは standard、入ってくるときは decel、出ていくときは accel */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  --color-kinari: #f6f1e7;
   --color-ai: #1f2a44;
   --color-shu: #a82a1f;
   --color-urushi: #1c0d0b;
@@ -23,28 +48,6 @@ body {
   /* 日本語を語の途中で改行しない。対応していないブラウザは通常の折り返しになる */
   word-break: auto-phrase;
   text-wrap: pretty;
-}
-
-/* ヘッダーの漆の帯。スマホではここが漆と金蒔絵の見せ場になる */
-.urushi-band {
-  background:
-    linear-gradient(rgb(28 13 11 / 62%), rgb(28 13 11 / 62%)),
-    var(--color-urushi) url('../../images/urushi.webp') left 20% / auto 420%;
-}
-
-/* 会津木綿の縦縞。ヘッダーの細い帯にだけ使う */
-.aizu-momen {
-  background: repeating-linear-gradient(
-    90deg,
-    #1f2a44 0 6px,
-    #8b2e2a 6px 9px,
-    #1f2a44 9px 14px,
-    #c9a24b 14px 16px,
-    #2f4a3a 16px 20px,
-    #c0392b 20px 22px,
-    #1f2a44 22px 28px,
-    #e8dcc4 28px 30px
-  );
 }
 
 /* 起動の演出。背中の金色の光が小さな粒から広がる */
@@ -105,5 +108,150 @@ body {
   .splash-halo,
   .splash-pop {
     animation: none;
+  }
+}
+
+/* 中身の上に浮く操作の層（Apple の Liquid Glass の考え方）。上のバーと下の帯だけに使う
+   上のバーは明るい中身の上で灰色に濁らないよう、漆と金蒔絵の絵を下に敷いて、ほぼ不透明にする */
+.glass-urushi {
+  background:
+    linear-gradient(rgb(28 13 11 / 70%), rgb(28 13 11 / 70%)),
+    var(--color-urushi) url('../../images/urushi.webp') left 20% / auto 420%;
+}
+
+.glass-washi {
+  background: rgb(246 241 231 / 76%);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+/* 会津木綿の縞。進み具合の線に使う */
+.momen-stripe {
+  background: repeating-linear-gradient(
+    90deg,
+    #e8dcc4 0 3px,
+    #8b2e2a 3px 6px,
+    #c9a24b 6px 8px,
+    #2f4a3a 8px 11px,
+    #c0392b 11px 13px,
+    #e8dcc4 13px 16px
+  );
+}
+
+/* 画面や要素が入ってくる動き。少しずつずらすときは style で animation-delay を足す */
+.enter {
+  animation: enter 450ms var(--ease-decel) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* 判定の吹き出しがポンと出る */
+.pop-in {
+  animation: pop-in 600ms var(--ease-decel) both;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(12px);
+  }
+}
+
+/* 判定でばあちゃんの後ろに回るクッキーの形（Material 3 Expressive） */
+.slow-turn {
+  animation: slow-turn 24s linear infinite;
+}
+
+@keyframes slow-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 画面の切り替え。前の画面はすっと退き（accel）、次の画面は下から入ってくる（decel）
+   動かすのはアプリのパネル（app-screen）だけ。PC の漆の背景と上のバーは動かさない */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(app-header),
+::view-transition-new(app-header) {
+  animation: none;
+}
+
+::view-transition-old(app-screen) {
+  animation: screen-out 200ms var(--ease-accel) both;
+}
+
+::view-transition-new(app-screen) {
+  animation: screen-in 450ms var(--ease-decel) both;
+}
+
+@keyframes screen-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* 判定の結果のカードを 1 枚ずつめくる。親に perspective を付ける */
+.flip-in {
+  animation: flip-in 600ms var(--ease-decel) both;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+}
+
+@keyframes flip-in {
+  from {
+    opacity: 0;
+    transform: rotateX(-80deg) translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .pop-in,
+  .flip-in,
+  .slow-turn {
+    animation: none;
+  }
+}
+
+/* 完成のお祝いの紙吹雪。上から揺れながら落ちて、下で消える */
+.confetti {
+  position: absolute;
+  top: -60px;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(0.25, 0.4, 0.5, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
   }
 }

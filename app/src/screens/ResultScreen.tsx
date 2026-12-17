@@ -1,7 +1,8 @@
 import type { KozuyuData } from '../data/types'
 import type { Result } from '../lib/buildResult'
-import { withPreparation, type EffortLevel } from '../lib/effort'
-import { Bubble, Card, GrannyFigure, Stepper } from '../components/parts'
+import { wantsAuthenticButLacksDashi, withPreparation, type EffortLevel } from '../lib/effort'
+import type { CookingStyleId } from '../lib/cookingStyle'
+import { Bubble, Card, GrannyFigure } from '../components/parts'
 
 type Props = {
   data: KozuyuData
@@ -9,22 +10,38 @@ type Props = {
   checked: Set<string>
   extras: Set<string>
   effort: EffortLevel
+  style: CookingStyleId | null
   onStartCooking: () => void
   onRestart: () => void
 }
 
-export function ResultScreen({ data, result, checked, extras, effort, onStartCooking, onRestart }: Props) {
+export function ResultScreen({
+  data,
+  result,
+  checked,
+  extras,
+  effort,
+  style,
+  onStartCooking,
+  onRestart,
+}: Props) {
   const { template } = result
 
   return (
     <div className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-8 md:gap-5 md:px-10 md:pt-6">
-      <Stepper current={3} />
       <div className="flex items-center gap-3 md:justify-center">
         <GrannyFigure />
         <Bubble>
           {template ? `「${effort.shortLabel}」なら、ここを意識して作ってみっせ` : data.lines.noTemplate}
         </Bubble>
       </div>
+
+      {/* 本格的を選んだのに干し貝柱が無いときは、今日はすぐ作るレシピになることを先に伝える */}
+      {template && wantsAuthenticButLacksDashi(style, effort.id) && (
+        <p className="rounded-3xl bg-tertiary-container px-5 py-4 text-[15px] leading-[1.75] text-on-tertiary-container md:mx-auto md:max-w-3xl">
+          本格的に作るなら、干し貝柱を一晩戻しただしが要る。今日は手元のもんで、すぐ作るレシピにしたからな。次は干し貝柱で試してみっせ
+        </p>
+      )}
 
       {template ? (
         <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-6">

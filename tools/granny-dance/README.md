@@ -59,6 +59,14 @@ enc thumbs.mp4 "crop=320:320:160:10" images/kozuyu-onbachan/react-thumbs.mp4
 enc shake.mp4  "crop=320:320:160:10" images/kozuyu-onbachan/react-shake.mp4
 ```
 
+### 一緒に作っている間の動画（`images/kozuyu-onbachan/cook-*.mp4`）
+
+- 作る画面の左上の丸い窓で、2 本を交互に流す（1 本ごとに 1.6 秒休む）。手順を 1 つ終えるたびに、`react-thumbs.mp4` で親指を立ててから戻る（`components/CookingGranny.tsx`）
+- 判定への反応の動画と同じ作り方で 5 秒。手には何も持たせない（道具が急に出てくると、正面の画像とつながらないため）
+  - `cook-a.mp4`: 両手で鍋をかき混ぜるしぐさをし、身を乗り出して匂いをかいで笑う（job `69ca245e-7b6a-4f61-a0cf-f919c8f762ec`）
+  - `cook-b.mp4`: 手を上げて身ぶりで教え、前を指さし、手をたたいて小さくガッツポーズ（job `3da9ff47-f16d-469f-bf30-ce04b1d1b6f2`）
+- `enc` と同じ切り方（`crop=320:320:160:10`）で、速さは 1.1 倍
+
 ### お祝いの踊り（`images/kozuyu-onbachan/dance-celebrate.mp4`）
 
 - 上と同じ作り方で 5 秒。ばんざいして、手をたたきながら盆踊りのように回り、正面で止まる（job `617f1b54-1ac2-404f-8e76-7b5c1379921d`）

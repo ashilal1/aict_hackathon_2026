@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Template } from '../data/types'
 import { cookingStepsFor, withPreparation, type EffortLevel } from '../lib/effort'
 import { formatClock, minutesIn } from '../lib/cookingTimer'
-import { ActionBar, BekoProgress, GrannySays, PrimaryButton } from '../components/parts'
+import { ActionBar, BekoProgress, PrimaryButton } from '../components/parts'
+import { CookingGranny } from '../components/CookingGranny'
 
 type Props = {
   template: Template
@@ -114,6 +115,8 @@ function StepTimer({ minutes }: { minutes: number }) {
 export function CookingScreen({ template, checked, extras, effort, tips, onComplete }: Props) {
   useKeepAwake()
   const [step, setStep] = useState(0)
+  // 手順を 1 つ終えるたびに増やす。ばあちゃんが親指を立てる合図
+  const [cheer, setCheer] = useState(0)
   const steps = cookingStepsFor(withPreparation(template.steps, checked, extras), effort)
   const currentTip = tips[step % tips.length]
   const isLast = step === steps.length - 1
@@ -123,7 +126,9 @@ export function CookingScreen({ template, checked, extras, effort, tips, onCompl
     <>
       <div className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-6 px-5 pt-6 pb-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-x-10 md:px-10 md:pt-10">
         <div className="flex flex-col gap-5">
-          <GrannySays>{isLast ? 'もう少しだ。焦らず仕上げっせ' : '一つずつ進めりゃ大丈夫だ'}</GrannySays>
+          <CookingGranny cheer={cheer}>
+            {isLast ? 'もう少しだ。焦らず仕上げっせ' : '一つずつ進めりゃ大丈夫だ'}
+          </CookingGranny>
 
           <div>
             <div className="mb-1 flex items-center justify-between text-[13px] font-bold">
@@ -159,7 +164,13 @@ export function CookingScreen({ template, checked, extras, effort, tips, onCompl
             戻る
           </button>
         )}
-        <PrimaryButton onClick={() => (isLast ? onComplete() : setStep((value) => value + 1))}>
+        <PrimaryButton
+          onClick={() => {
+            if (isLast) return onComplete()
+            setStep((value) => value + 1)
+            setCheer((value) => value + 1)
+          }}
+        >
           {isLast ? 'できたぞ！' : 'できた、次さ行くべ'}
         </PrimaryButton>
       </ActionBar>

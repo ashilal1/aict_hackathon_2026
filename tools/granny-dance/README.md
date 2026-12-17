@@ -67,6 +67,22 @@ enc shake.mp4  "crop=320:320:160:10" images/kozuyu-onbachan/react-shake.mp4
   - `cook-b.mp4`: 手を上げて身ぶりで教え、前を指さし、手をたたいて小さくガッツポーズ（job `3da9ff47-f16d-469f-bf30-ce04b1d1b6f2`）
 - `enc` と同じ切り方（`crop=320:320:160:10`）で、速さは 1.1 倍
 
+### 食べた人の評価の動画（`images/kozuyu-onbachan/taste-*.mp4`・`taste.webp`）
+
+- 評価の画面の左上で、ばあちゃんがこづゆを食べる。最初に `taste-arrive.mp4` で赤べこが右から歩いてきて横に寄り、そのあとは `taste-loop.mp4` をくり返す（1 本ごとに 1.8 秒休む）。動きを減らす設定では `taste.webp`（`taste-loop.mp4` の最初の 1 枚）を出す（`components/TastingGranny.tsx`）
+- 道具（お椀と箸）と赤べこを持たせるため、`front.png` から始めずに、先に絵を 2 枚作った（nano_banana_3、正方形）
+  - 食べている絵: `front.png` と `images/akabeko.webp`（白い背景にしたもの）を参考に、箸とお椀を持って目を細め、足もとに赤べこが寄っている（job `424b0268-cc6f-412f-a6bc-10c9f37818d5`）
+  - 同じ絵から赤べこだけを消したもの（job `6ab2268b-4a6b-4be7-8ec1-f029e17bc254`）。ばあちゃんの部分は 1 画素も変わっていないことを確かめた
+- 動画は Seedance 2.5（omni_reference、480p、1:1、5 秒、音なし）
+  - `taste-arrive.mp4`: 最初 = 赤べこなし、最後 = 食べている絵。食べて味わう間に赤べこが右から歩いてくる（job `c050488c-efff-40f6-a0f5-7c86dfe0c569`）
+  - `taste-loop.mp4`: 最初も最後も食べている絵。もう一口食べて味わい、赤べこは横で首を振る（job `c8abb842-45c7-4f89-bd7d-28cf587cfaee`）
+- 縦長に切り出す。赤べこが右端から入ってくるので、右は端まで残す
+
+```bash
+ffmpeg -i in.mp4 -an -vf "crop=460:628:180:12,scale=280:382:flags=lanczos,colorlevels=rimax=0.94:gimax=0.94:bimax=0.94,fps=30,format=yuv420p" \
+  -c:v libx264 -preset slow -crf 26 -movflags +faststart taste-loop.mp4
+```
+
 ### お祝いの踊り（`images/kozuyu-onbachan/dance-celebrate.mp4`）
 
 - 上と同じ作り方で 5 秒。ばんざいして、手をたたきながら盆踊りのように回り、正面で止まる（job `617f1b54-1ac2-404f-8e76-7b5c1379921d`）

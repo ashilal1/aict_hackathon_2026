@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UI 作り直しの見本（入力・判定）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Maru+Gothic:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* docs/ui-design.md の色・文字・形・動き */
+      :root {
+        --primary: #a8321f;
+        --on-primary: #fff;
+        --primary-container: #f6dcd2;
+        --on-primary-container: #4a1208;
+        --secondary: #24305a;
+        --secondary-container: #dfe3f1;
+        --on-secondary-container: #121a38;
+        --tertiary: #9a6b1e;
+        --tertiary-container: #f3e4c2;
+        --on-tertiary-container: #3a2706;
+        --surface: #f6f1e7;
+        --surface-low: #fbf8f2;
+        --surface-mid: #efe8da;
+        --surface-high: #e7ddc9;
+        --on-surface: #1e2235;
+        --on-surface-variant: #5c5a55;
+        --outline: #cfc5b1;
+        --urushi: #1c0d0b;
+        --kin: #e8d5a3;
+        --mincho: 'Shippori Mincho B1', serif;
+        --maru: 'Zen Maru Gothic', system-ui, sans-serif;
+        --standard: cubic-bezier(0.2, 0, 0, 1);
+        --decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: #2a1a16 url('../../images/urushi.webp') center / cover fixed;
+        font-family: var(--maru);
+        color: var(--on-surface);
+        padding: 32px 16px 48px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 40px;
+        justify-content: center;
+        word-break: auto-phrase;
+      }
+      figure {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+      }
+      figcaption {
+        color: var(--kin);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .phone {
+        position: relative;
+        width: 390px;
+        height: 844px;
+        border-radius: 52px;
+        overflow: hidden;
+        background: var(--surface);
+        box-shadow:
+          0 0 0 10px #0d0605,
+          0 0 0 11px #4a3428,
+          0 30px 80px rgb(0 0 0 / 55%);
+      }
+      .scroll {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        padding: 112px 20px 140px;
+      }
+
+      /* 上のバー：漆色のガラス（HIG の Liquid Glass を、操作の層だけに） */
+      .topbar {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 5;
+        padding: 52px 20px 0;
+        background: rgb(28 13 11 / 74%);
+        backdrop-filter: blur(22px) saturate(160%);
+        -webkit-backdrop-filter: blur(22px) saturate(160%);
+        color: var(--kin);
+      }
+      .topbar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 36px;
+      }
+      .brand {
+        font-family: var(--mincho);
+        font-size: 16px;
+        letter-spacing: 0.06em;
+      }
+      .step {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        opacity: 0.9;
+      }
+      /* 進み具合の線：会津木綿の縞 */
+      .momen {
+        height: 4px;
+        margin: 10px -20px 0;
+        background: rgb(232 213 163 / 18%);
+      }
+      .momen i {
+        display: block;
+        height: 100%;
+        background: repeating-linear-gradient(
+          90deg,
+          #e8dcc4 0 3px,
+          #8b2e2a 3px 6px,
+          #c9a24b 6px 8px,
+          #2f4a3a 8px 11px,
+          #c0392b 11px 13px,
+          #e8dcc4 13px 16px
+        );
+      }
+
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--tertiary);
+      }
+      .large-title {
+        font-family: var(--mincho);
+        font-weight: 800;
+        font-size: 30px;
+        line-height: 1.35;
+        margin-top: 4px;
+      }
+      .title {
+        font-family: var(--mincho);
+        font-weight: 700;
+        font-size: 21px;
+        line-height: 1.45;
+      }
+      .footnote {
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--on-surface-variant);
+      }
+
+      /* ばあちゃんのひとこと：会話のように */
+      .say {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        margin-top: 14px;
+      }
+      .avatar {
+        width: 44px;
+        height: 44px;
+        flex: none;
+        border-radius: 50%;
+        background: var(--tertiary-container) url('../../images/kozuyu-onbachan/front.webp') 50% 6% / 260% auto
+          no-repeat;
+        box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--tertiary);
+      }
+      .say p {
+        background: var(--surface-low);
+        border-radius: 4px 20px 20px 20px;
+        padding: 10px 14px;
+        font-size: 15px;
+        line-height: 1.7;
+      }
+
+      /* 写真を撮るタイル：点線の枠をやめ、primary-container の面にする */
+      .camera {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 22px;
+        padding: 18px;
+        border-radius: 32px;
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+      }
+      .camera .icon {
+        width: 56px;
+        height: 56px;
+        flex: none;
+        border-radius: 20px;
+        background: var(--primary);
+        display: grid;
+        place-items: center;
+      }
+      .camera b {
+        display: block;
+        font-size: 17px;
+      }
+      .camera span {
+        font-size: 13px;
+        opacity: 0.8;
+      }
+
+      section {
+        margin-top: 28px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 16px;
+        border: 1px solid var(--outline);
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--on-surface);
+        transition: background 200ms var(--standard);
+      }
+      .chip.on {
+        border-color: transparent;
+        background: var(--secondary-container);
+        color: var(--on-secondary-container);
+        padding-left: 10px;
+      }
+      .chip.on::before {
+        content: '';
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        background: var(--secondary)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L19 7'/%3E%3C/svg%3E")
+          center / 14px no-repeat;
+      }
+      .chip.add {
+        border-style: solid;
+        color: var(--secondary);
+      }
+      .group {
+        margin-top: 12px;
+        padding: 16px;
+        border-radius: 24px;
+        background: var(--surface-low);
+      }
+      .group + .group {
+        margin-top: 8px;
+      }
+      .group .eyebrow {
+        color: var(--on-surface-variant);
+      }
+
+      /* 下の帯：和紙色のガラス。主なボタンは 1 つだけ */
+      .bottombar {
+        position: absolute;
+        inset: auto 0 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 20px 34px;
+        background: rgb(246 241 231 / 72%);
+        backdrop-filter: blur(22px) saturate(160%);
+        -webkit-backdrop-filter: blur(22px) saturate(160%);
+        border-top: 0.5px solid rgb(30 34 53 / 12%);
+      }
+      .count {
+        flex: none;
+        font-size: 12px;
+        color: var(--on-surface-variant);
+        line-height: 1.3;
+      }
+      .count b {
+        display: block;
+        font-family: var(--mincho);
+        font-size: 24px;
+        color: var(--on-surface);
+      }
+      .primary-btn {
+        flex: 1;
+        height: 56px;
+        border: 0;
+        border-radius: 9999px;
+        background: var(--primary);
+        color: var(--on-primary);
+        font: 700 17px var(--maru);
+        box-shadow: 0 8px 20px rgb(168 50 31 / 28%);
+      }
+
+      /* ===== 判定：ここぞで派手（M3 Expressive） ===== */
+      .judge {
+        background:
+          radial-gradient(60% 40% at 50% 34%, rgb(243 228 194 / 95%), transparent 70%),
+          var(--surface);
+      }
+      .stage {
+        position: relative;
+        height: 360px;
+        margin: 0 -20px;
+        display: grid;
+        place-items: center;
+      }
+      /* M3 Expressive の「クッキー」の形。ゆっくり回る */
+      .cookie {
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        animation: turn 24s linear infinite;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .stage video {
+        position: relative;
+        width: 360px;
+        height: 360px;
+        object-fit: contain;
+        mix-blend-mode: multiply;
+      }
+      .bubble {
+        position: absolute;
+        left: 18px;
+        top: 52px;
+        z-index: 2;
+        padding: 10px 18px 12px;
+        border-radius: 24px 24px 24px 6px;
+        background: #fff;
+        font-family: var(--mincho);
+        font-weight: 800;
+        font-size: 26px;
+        box-shadow: 0 10px 30px rgb(154 107 30 / 22%);
+        animation: pop 600ms var(--decel) both;
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.6) translateY(12px);
+        }
+      }
+      .judge .chips .chip {
+        animation: rise 450ms var(--decel) both;
+      }
+      .judge .chips .chip:nth-child(2) {
+        animation-delay: 80ms;
+      }
+      .judge .chips .chip:nth-child(3) {
+        animation-delay: 160ms;
+      }
+      .judge .chips .chip:nth-child(4) {
+        animation-delay: 240ms;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+      }
+      .tip {
+        margin-top: 18px;
+        padding: 16px 18px;
+        border-radius: 24px;
+        background: var(--tertiary-container);
+        color: var(--on-tertiary-container);
+        font-size: 14px;
+        line-height: 1.75;
+      }
+      .tip .eyebrow {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--tertiary);
+      }
+      .ground {
+        position: absolute;
+        inset: auto 0 0;
+        height: 150px;
+      }
+      .progress {
+        position: absolute;
+        inset: auto 24px 44px;
+        z-index: 2;
+        color: #fff;
+      }
+      .progress p {
+        margin-top: 12px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .track {
+        position: relative;
+        height: 10px;
+        border-radius: 9999px;
+        background: rgb(255 255 255 / 25%);
+      }
+      .track i {
+        position: absolute;
+        inset: 0 38% 0 0;
+        border-radius: 9999px;
+        background: repeating-linear-gradient(
+          90deg,
+          #e8dcc4 0 3px,
+          #8b2e2a 3px 6px,
+          #c9a24b 6px 8px,
+          #2f4a3a 8px 11px,
+          #c0392b 11px 13px,
+          #e8dcc4 13px 16px
+        );
+      }
+      .track img {
+        position: absolute;
+        left: 62%;
+        top: 50%;
+        width: 44px;
+        transform: translate(-50%, -62%);
+      }
+    </style>
+  </head>
+  <body>
+    <figure>
+      <div class="phone">
+        <div class="topbar">
+          <div class="topbar-row">
+            <span class="brand">こづゆばあちゃんの台所</span>
+            <span class="step">1 / 3　材料</span>
+          </div>
+          <div class="momen"><i style="width: 33%"></i></div>
+        </div>
+
+        <div class="scroll">
+          <p class="eyebrow">お手軽に作る</p>
+          <h1 class="large-title">材料を見せてけさい</h1>
+          <div class="say">
+            <div class="avatar" role="img" aria-label="こづゆばあちゃん"></div>
+            <p>今あるもんを写真で撮ってけさい。足りねえもんは、ばあちゃんが代わりを考えっから。</p>
+          </div>
+
+          <div class="camera">
+            <div class="icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+            </div>
+            <div>
+              <b>写真で材料を撮る</b>
+              <span>3 枚まで。写ってるもんを全部見つけっから</span>
+            </div>
+          </div>
+
+          <section>
+            <h2 class="title">見つかった材料</h2>
+            <p class="footnote">使うもんを押して選んでけさい</p>
+            <div class="chips">
+              <span class="chip on">里芋</span>
+              <span class="chip on">にんじん</span>
+              <span class="chip on">干し椎茸</span>
+              <span class="chip">だしの素</span>
+              <span class="chip">きくらげ</span>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="title">家にあるもんを足す</h2>
+            <div class="group">
+              <p class="eyebrow">だしになるもん</p>
+              <div class="chips">
+                <span class="chip">干し貝柱</span>
+                <span class="chip">ホタテ缶</span>
+                <span class="chip">白だし</span>
+              </div>
+            </div>
+            <div class="group">
+              <p class="eyebrow">具</p>
+              <div class="chips">
+                <span class="chip">豆麩</span>
+                <span class="chip">糸こんにゃく</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="bottombar">
+          <p class="count"><b>3</b>つの材料で</p>
+          <button class="primary-btn">ばあちゃんに見せるべ</button>
+        </div>
+      </div>
+      <figcaption>入力（落ち着き）</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone judge">
+        <div class="topbar">
+          <div class="topbar-row">
+            <span class="brand">こづゆばあちゃんの台所</span>
+            <span class="step">2 / 3　判定</span>
+          </div>
+          <div class="momen"><i style="width: 66%"></i></div>
+        </div>
+
+        <div class="scroll" style="padding-top: 96px">
+          <div class="stage">
+            <svg class="cookie" viewBox="-100 -100 200 200" aria-hidden="true">
+              <path id="cookie" fill="#f3e4c2" />
+            </svg>
+            <video src="../../images/kozuyu-onbachan/dance-a.mp4" autoplay muted loop playsinline></video>
+            <div class="bubble">どれどれ…</div>
+          </div>
+
+          <p class="eyebrow" style="text-align: center">見てもらってる材料</p>
+          <div class="chips" style="justify-content: center">
+            <span class="chip on">里芋</span>
+            <span class="chip on">にんじん</span>
+            <span class="chip on">干し椎茸</span>
+          </div>
+
+          <div class="tip">
+            <span class="eyebrow">待ってる間に、こづゆの話</span>
+            こづゆはお正月やお盆、お祝い事、仏事など、特別な場面で食べられてきた料理だ。
+          </div>
+        </div>
+
+        <!-- 会津磐梯山の形 -->
+        <svg class="ground" viewBox="0 0 390 150" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="0,150 0,92 60,64 120,46 180,18 230,34 280,14 330,46 390,70 390,150" fill="#1f2a44" />
+        </svg>
+        <div class="progress">
+          <div class="track">
+            <i></i>
+            <img src="../../images/akabeko.webp" alt="" />
+          </div>
+          <p>ばあちゃんが材料を見てっぞ…</p>
+        </div>
+      </div>
+      <figcaption>判定（ここぞで派手）</figcaption>
+    </figure>
+
+    <script>
+      // M3 Expressive のクッキーの形（12 の山）
+      const n = 12
+      const pts = []
+      for (let i = 0; i <= 360; i += 2) {
+        const a = (i * Math.PI) / 180
+        const r = 88 + 8 * Math.cos(n * a)
+        pts.push(`${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`)
+      }
+      document.getElementById('cookie').setAttribute('d', `M${pts.join('L')}Z`)
+    </script>
+  </body>
+</html>

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import kozuyu from './data/kozuyu.json'
 import type { KozuyuData, RecognizedFood } from './data/types'
 import { buildResult } from './lib/buildResult'
-import { loadSpinVideo } from './lib/granny'
+import { loadDanceVideo, loadLaterVideos, loadWaitingDances } from './lib/granny'
+import { SplashScreen } from './screens/SplashScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
 import { CookingStyleScreen } from './screens/CookingStyleScreen'
 import { InputScreen } from './screens/InputScreen'
@@ -13,11 +15,14 @@ import { CookingScreen } from './screens/CookingScreen'
 import { CompletionScreen } from './screens/CompletionScreen'
 import { EvaluationScreen } from './screens/EvaluationScreen'
 import { effortById, effortFor } from './lib/effort'
-import type { CookingStyleId } from './lib/cookingStyle'
+import { COOKING_STYLES, type CookingStyleId } from './lib/cookingStyle'
+import { playAddLine } from './lib/sound'
+import { SoundToggle } from './components/SoundToggle'
 
 const data = kozuyu as KozuyuData
 
 type Screen =
+  | 'splash'
   | 'onboarding'
   | 'style'
   | 'input'
@@ -28,31 +33,50 @@ type Screen =
   | 'completion'
   | 'evaluation'
 
+const STEP_OF: Partial<Record<Screen, { index: number; label: string }>> = {
+  input: { index: 1, label: '材料' },
+  ingredientJudging: { index: 2, label: '判定' },
+  recommendation: { index: 2, label: '判定の結果' },
+  result: { index: 3, label: '作り方' },
+  cooking: { index: 3, label: '作る' },
+}
+
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('onboarding')
+  const [screen, setScreenNow] = useState<Screen>('splash')
+  // 画面を切り替えるときは、前の画面が退いて次の画面が入ってくる動きを付ける（View Transitions）
+  // 対応していないブラウザや、動きを減らす設定のときは、そのまま切り替える
+  const setScreen = useCallback((next: Screen) => {
+    const change = () => flushSync(() => setScreenNow(next))
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!document.startViewTransition || reduce) change()
+    else document.startViewTransition(change)
+  }, [])
   const [style, setStyle] = useState<CookingStyleId | null>(null)
   const [checked, setChecked] = useState<Set<string>>(() => new Set())
   // 写真で見つかった食材のすべてと、そのうち pantry に無いもので使うと選んだ名前
   const [foods, setFoods] = useState<RecognizedFood[]>([])
   const [extras, setExtras] = useState<Set<string>>(() => new Set())
   const result = useMemo(() => buildResult(checked, data), [checked])
-  const effort = effortById(effortFor(style, checked))
+  const effort = effortById(effortFor(checked))
 
   useEffect(() => {
-    // 判定シーンをすぐ始められるように、入力画面のうちに読み込んでおく
-    void loadSpinVideo()
+    // 起動の踊りを先に読み込み、そのあと待っている間の踊り、反応とお祝いの動画を、説明を読んでいるうちに読み込んでおく
+    void loadDanceVideo().then(loadWaitingDances).then(loadLaterVideos)
   }, [])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen])
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    // お椀に入れたときだけ、ばあちゃんがひとこと言う（外すときは黙っている）
+    if (!checked.has(id)) playAddLine(id)
     setChecked((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
+  }
 
   const toggleExtra = (name: string) =>
     setExtras((prev) => {
@@ -67,18 +91,44 @@ export default function App() {
     setFoods((prev) => [...prev, ...found.filter((food) => !prev.some((p) => p.name === food.name))])
   const remove = (ids: string[]) => setChecked((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
 
-  const showRecommendation = useCallback(() => setScreen('recommendation'), [])
+  const showRecommendation = useCallback(() => setScreen('recommendation'), [setScreen])
+  const showOnboarding = useCallback(() => setScreen('onboarding'), [setScreen])
   const restart = () => setScreen('style')
 
+  // 上のバーに出す進み具合。材料 → 判定 → 作り方 の 3 段
+  const step = STEP_OF[screen]
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-kinari shadow-xl md:my-6 md:min-h-[calc(100dvh-3rem)] md:max-w-5xl md:overflow-hidden md:rounded-3xl md:shadow-[0_0_0_2px_#b8862b,0_0_0_6px_#a82a1f,0_0_0_8px_#b8862b,0_16px_48px_rgb(0_0_0/60%)]">
-      <div className="aizu-momen h-3 shrink-0 md:h-4" aria-hidden />
-      <header className="urushi-band flex flex-col gap-0.5 border-b-2 border-kincha px-4 py-3 md:flex-row md:items-center md:justify-between md:px-10 md:py-4">
-        <p className="text-[17px] font-bold text-kin md:text-xl">こづゆばあちゃんの台所</p>
-        <p className={`text-xs text-kin/90 md:block md:text-sm ${screen === 'input' ? '' : 'hidden'}`}>
-          代用でここまで。残りは、会津で。
-        </p>
+    // スマホでは画面いっぱい。PC では漆と金蒔絵の背景の上に、角の丸いパネルとして出す
+    // パネルの角は overflow-clip で切る（hidden だと上のバーと下の帯が画面に張り付かなくなる）
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-surface [view-transition-name:app-screen] md:my-8 md:min-h-[calc(100dvh-4rem)] md:max-w-5xl md:overflow-clip md:rounded-[32px] md:shadow-[0_0_0_1px_rgb(232_213_163/45%),0_24px_64px_rgb(0_0_0/55%)]">
+      {/* 上のバー：漆色のガラス。中身がこの下を流れて透けて見える */}
+      <header className="glass-urushi sticky top-0 z-30 text-kin [view-transition-name:app-header]">
+        <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 px-5 md:h-16 md:px-10">
+          <p className="font-mincho text-base font-bold whitespace-nowrap md:text-xl md:tracking-[0.06em]">
+            こづゆばあちゃんの台所
+          </p>
+          <div className="flex shrink-0 items-center gap-2 md:gap-5">
+            {step ? (
+              <p className="text-xs font-bold tracking-[0.08em] text-kin/90 md:text-sm">
+                <span className="sr-only">進み具合 </span>
+                {step.index} / 3　{step.label}
+              </p>
+            ) : (
+              <p className="hidden text-sm text-kin/80 md:block">代用でここまで。残りは、会津で。</p>
+            )}
+            {screen !== 'splash' && <SoundToggle />}
+          </div>
+        </div>
+        {/* 進み具合の線：会津木綿の縞 */}
+        <div aria-hidden className="h-1 bg-kin/15">
+          <div
+            className="momen-stripe h-full transition-[width] duration-500 ease-decel"
+            style={{ width: step ? `${(step.index / 3) * 100}%` : '0%' }}
+          />
+        </div>
       </header>
+      {screen === 'splash' && <SplashScreen onDone={showOnboarding} />}
       {screen === 'onboarding' && <OnboardingScreen data={data} onDone={() => setScreen('style')} />}
       {screen === 'style' && (
         <CookingStyleScreen
@@ -99,6 +149,7 @@ export default function App() {
           onToggleExtra={toggleExtra}
           onRecognized={addFoods}
           onSubmit={() => setScreen('ingredientJudging')}
+          eyebrow={COOKING_STYLES.find((item) => item.id === style)?.label}
         />
       )}
       {screen === 'ingredientJudging' && (
@@ -108,6 +159,7 @@ export default function App() {
             ...data.pantry.filter((item) => checked.has(item.id)).map((item) => item.label),
             ...extras,
           ]}
+          tips={data.lines.cookingTips}
           onDone={showRecommendation}
         />
       )}
@@ -133,6 +185,7 @@ export default function App() {
           checked={checked}
           extras={extras}
           effort={effort}
+          style={style}
           onStartCooking={() => setScreen('cooking')}
           onRestart={() => setScreen('input')}
         />

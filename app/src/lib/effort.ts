@@ -1,6 +1,6 @@
 import type { CookingStyleId } from './cookingStyle'
 
-export type EffortId = 'quick' | 'standard' | 'careful'
+export type EffortId = 'quick' | 'careful'
 
 export type EffortLevel = {
   id: EffortId
@@ -20,13 +20,6 @@ const EFFORT_LEVELS: EffortLevel[] = [
     caution: '短時間で本来の出汁を再現できる、っつう意味ではねえ。',
   },
   {
-    id: 'standard',
-    shortLabel: '短時間',
-    dashiTime: '出汁の準備 約15分',
-    dashiMethod:
-      '選んだだしの材料を水に入れて、弱めの火で煮ながらうま味を移してけさい。具を入れる前に味を見っせ。',
-  },
-  {
     id: 'careful',
     shortLabel: '一晩',
     dashiTime: '前の晩から',
@@ -38,11 +31,17 @@ const EFFORT_LEVELS: EffortLevel[] = [
 
 export const effortById = (id: EffortId) => EFFORT_LEVELS.find((level) => level.id === id)!
 
-// 最初に選んだ作り方と材料から、出汁の取り方を決める
-// 干し貝柱は一晩戻して使うので、選んでいれば作り方によらず前日から取る
-export function effortFor(style: CookingStyleId | null, checked: Set<string>): EffortId {
-  if (checked.has('kaibashira')) return 'careful'
-  return style === 'easy' ? 'quick' : 'standard'
+// 材料から、出汁の取り方を決める
+// 干し貝柱があれば鍋で作るレシピになり、一晩戻して前日から取る
+// 無ければレシピはどれもレンジで作るものなので、出汁を別に取る時間はかけない
+// （以前は「本格的」を選ぶと鍋で 15 分煮る出汁が出て、レンジのレシピと食い違っていた）
+export function effortFor(checked: Set<string>): EffortId {
+  return checked.has('kaibashira') ? 'careful' : 'quick'
+}
+
+// 本格的に作りたいのに干し貝柱が無いとき。今日はすぐ作るレシピになることを伝える
+export function wantsAuthenticButLacksDashi(style: CookingStyleId | null, effort: EffortId): boolean {
+  return style === 'authentic' && effort !== 'careful'
 }
 
 // 里芋の下ゆでと、麩を最後に入れることは、資料で多い作り方（docs/kozuyu-variations.md）

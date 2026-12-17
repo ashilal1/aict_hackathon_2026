@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import type { KozuyuData, RecognizedFood } from '../data/types'
-import { Bubble, Card, GrannyFigure, Stepper } from '../components/parts'
+import { ActionBar, Chip, GrannySays, PageTitle, PrimaryButton, SectionTitle } from '../components/parts'
 import { FoundFoods } from '../components/FoundFoods'
 import { PhotoReader } from '../components/PhotoReader'
 import { IngredientPicker } from '../components/IngredientPicker'
+import { BowlTray } from '../components/Bowl'
+import { ingredientPicture } from '../lib/ingredients'
 
 type Props = {
   data: KozuyuData
@@ -14,6 +16,8 @@ type Props = {
   onToggleExtra: (name: string) => void
   onRecognized: (foods: RecognizedFood[]) => void
   onSubmit: () => void
+  // 選んだ作り方（「お手軽に作るべ」など）。題の上に小さく出す
+  eyebrow?: string
 }
 
 export function InputScreen({
@@ -25,9 +29,12 @@ export function InputScreen({
   onToggleExtra,
   onRecognized,
   onSubmit,
+  eyebrow,
 }: Props) {
   const selectedCount = checked.size + extras.size
   const [photoRead, setPhotoRead] = useState(false)
+  // お椀からのぞく絵。選んだ順に並べたいので、checked（Set は入れた順）から取る
+  const pictures = [...checked].map(ingredientPicture).filter((src): src is string => Boolean(src))
 
   // 本物のこづゆに使う材料のうち、選ばれてもおらず、写真でも見つかっていないもの。見て思い出してもらう
   const realIds = new Set(data.parts.map((part) => part.realId))
@@ -44,18 +51,25 @@ export function InputScreen({
 
   return (
     <>
-      <div className="flex flex-1 flex-col gap-4 px-4 pt-3 pb-36 md:mx-auto md:w-full md:max-w-4xl md:gap-5 md:pt-6">
-        <Stepper current={1} />
-
-        <div className="flex items-center gap-3 md:justify-center">
-          <GrannyFigure />
-          <Bubble>{data.lines.greeting}</Bubble>
+      {/* スマホは 1 列。PC は左に「撮る」、右に「選ぶ」を並べる */}
+      <div className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-7 px-5 pt-6 pb-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-x-12 md:px-10 md:pt-10">
+        <div className="enter flex flex-col gap-5 md:sticky md:top-28 md:self-start">
+          <PageTitle eyebrow={eyebrow}>材料を見せてけさい</PageTitle>
+          <GrannySays>{data.lines.greeting}</GrannySays>
+          <PhotoReader onRecognized={handleRecognized} />
         </div>
 
-        <PhotoReader onRecognized={handleRecognized} />
-
-        <div className={`grid gap-4 md:items-start md:gap-5 ${showNotFound ? 'md:grid-cols-2' : ''}`}>
-          <Card title="見つかった材料">
+        <div className="enter flex flex-col gap-7" style={{ animationDelay: '80ms' }}>
+          <section>
+            <SectionTitle
+              note={
+                foods.length + checked.size + extras.size > 0
+                  ? '今日使うもんを、押して選んでけさい'
+                  : 'まだねえな。写真を撮るか、下から選んでけさい'
+              }
+            >
+              見つかった材料
+            </SectionTitle>
             <FoundFoods
               foods={foods}
               pantry={data.pantry}
@@ -64,45 +78,41 @@ export function InputScreen({
               onToggle={onToggle}
               onToggleExtra={onToggleExtra}
             />
-            <IngredientPicker pantry={data.pantry} checked={checked} onToggle={onToggle} />
-          </Card>
+          </section>
 
           {showNotFound && (
-            <Card title="この食材はねえか？">
-              <p className="mb-3 text-sm leading-relaxed text-sumi">
-                本物のこづゆに使う材料だ。手元にあったら押して足してけさい
-              </p>
-              <div className="grid grid-cols-3 gap-2">
+            <section>
+              <SectionTitle note="本物のこづゆに使う材料だ。手元にあったら押して足してけさい">
+                この食材はねえか？
+              </SectionTitle>
+              <div className="flex flex-wrap gap-2">
                 {notFound.map((item) => (
-                  <button
+                  <Chip
                     key={item.id}
-                    type="button"
+                    add
+                    picture={ingredientPicture(item.id)}
                     onClick={() => onToggle(item.id)}
-                    className="flex min-h-11 items-center justify-center rounded-xl border-2 border-line bg-white px-1 py-2 text-[13px] leading-tight font-bold tracking-tighter active:bg-stone-100 md:text-[15px]"
                   >
-                    ＋ {item.label}
-                  </button>
+                    {item.label}
+                  </Chip>
                 ))}
               </div>
-            </Card>
+            </section>
           )}
+
+          <section>
+            <SectionTitle>家にあるもんを足す</SectionTitle>
+            <IngredientPicker pantry={data.pantry} checked={checked} onToggle={onToggle} />
+          </section>
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 mx-auto max-w-[430px] bg-gradient-to-t from-kinari via-kinari to-transparent px-4 pt-6 pb-5 md:bottom-6 md:max-w-5xl md:rounded-b-3xl md:px-10">
-        <div className="mb-2 flex items-center justify-between text-[13px] font-bold md:mx-auto md:max-w-[864px]">
-          <span>{selectedCount} つの材料で考えるべ</span>
-          <span className="font-medium text-sumi">選んだら次へ進むべ</span>
-        </div>
-        <button
-          type="button"
-          onClick={onSubmit}
-          disabled={selectedCount === 0}
-          className="min-h-14 w-full rounded-full bg-shu text-lg font-bold text-white shadow-lg transition-opacity disabled:opacity-40 md:mx-auto md:block md:max-w-[864px]"
-        >
-          こづゆばあちゃんに見せるべ
-        </button>
-      </div>
+      <ActionBar>
+        <BowlTray count={selectedCount} pictures={pictures} />
+        <PrimaryButton onClick={onSubmit} disabled={selectedCount === 0}>
+          ばあちゃんに見せるべ
+        </PrimaryButton>
+      </ActionBar>
     </>
   )
 }

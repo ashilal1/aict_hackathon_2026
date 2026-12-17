@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { KozuyuData } from '../data/types'
-import { AizuSection, Bubble, Card, GrannyFigure } from '../components/parts'
+import { AizuSection, Bubble, Card } from '../components/parts'
+import { TastingGranny } from '../components/TastingGranny'
 
 type Props = {
   data: KozuyuData
@@ -24,7 +25,7 @@ export function EvaluationScreen({ data, onRestart }: Props) {
   return (
     <div className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-8 md:mx-auto md:w-full md:max-w-4xl md:gap-5 md:pt-6">
       <div className="flex items-center gap-3 md:justify-center">
-        <GrannyFigure />
+        <TastingGranny />
         <Bubble>{data.lines.evaluation}</Bubble>
       </div>
       <div>

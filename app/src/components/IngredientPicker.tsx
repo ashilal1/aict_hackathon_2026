@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { PantryGroup, PantryItem } from '../data/types'
+import { Chip } from './parts'
+import { ingredientPicture } from '../lib/ingredients'
 
 const GROUPS: PantryGroup[] = ['調味料・だし', '具']
 
@@ -20,7 +22,7 @@ export function IngredientPicker({ pantry, checked, onToggle }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 w-full rounded-xl border-2 border-dashed border-kincha bg-[#fffdf7] text-sm font-bold"
+        className="min-h-12 w-full rounded-2xl bg-secondary-container text-[15px] font-bold text-on-secondary-container transition-transform duration-200 ease-standard active:scale-[0.98]"
       >
         ＋ 材料を足すべ
       </button>
@@ -28,33 +30,33 @@ export function IngredientPicker({ pantry, checked, onToggle }: Props) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-2">
       {GROUPS.map((group) => {
         const items = rest.filter((item) => item.group === group)
         if (items.length === 0) return null
         return (
-          <div key={group}>
-            <p className="mb-1.5 text-xs font-bold text-sumi">{group}</p>
-            <div className="grid grid-cols-3 gap-2">
+          <div key={group} className="enter rounded-3xl bg-surface-low p-4">
+            <p className="mb-2.5 text-xs font-bold tracking-[0.08em] text-on-surface-variant">{group}</p>
+            <div className="flex flex-wrap gap-2">
               {items.map((item) => (
-                <button
+                <Chip
                   key={item.id}
-                  type="button"
+                  add
+                  picture={ingredientPicture(item.id)}
                   onClick={() => onToggle(item.id)}
-                  className="flex min-h-11 items-center justify-center rounded-xl border-2 border-line bg-white px-1 py-2 text-[13px] leading-tight font-bold tracking-tighter active:bg-stone-100 md:text-[15px]"
                 >
-                  ＋ {item.label}
-                </button>
+                  {item.label}
+                </Chip>
               ))}
             </div>
           </div>
         )
       })}
-      {rest.length === 0 && <p className="text-sm text-sumi">足せる材料は、もうねえな</p>}
+      {rest.length === 0 && <p className="text-sm text-on-surface-variant">足せる材料は、もうねえな</p>}
       <button
         type="button"
         onClick={() => setOpen(false)}
-        className="w-full py-1 text-sm font-bold underline"
+        className="min-h-11 w-full text-sm font-bold text-secondary"
       >
         閉じるべ
       </button>
